@@ -25,6 +25,16 @@ resource "azurerm_eventgrid_namespace" "eventgrid_namespaces" {
     }
   }
 
+  dynamic "timeouts" {
+    for_each = each.value.timeouts != null ? [each.value.timeouts] : []
+    content {
+      create = timeouts.value.create
+      delete = timeouts.value.delete
+      read   = timeouts.value.read
+      update = timeouts.value.update
+    }
+  }
+
   dynamic "topic_spaces_configuration" {
     for_each = each.value.topic_spaces_configuration != null ? each.value.topic_spaces_configuration : []
     content {
