@@ -90,6 +90,14 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.eventgrid_namespaces : (
+        length(trimspace(v.location)) > 0
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.eventgrid_namespaces : (
         length(v.resource_group_name) <= 90
       )
     ])
@@ -133,7 +141,15 @@ EOT
         v.identity == null || (contains(["UserAssigned", "SystemAssigned", "SystemAssigned, UserAssigned"], v.identity.type))
       )
     ])
-    error_message = "must be one of: UserAssigned, SystemAssigned, SystemAssigned, UserAssigned"
+    error_message = "must be one of: \"UserAssigned\", \"SystemAssigned\", \"SystemAssigned, UserAssigned\""
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.eventgrid_namespaces : (
+        v.identity == null || (v.identity.identity_ids == null || (alltrue([for x in v.identity.identity_ids : can(regex("^(/[^/]+/[^/]+)+$", x))])))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
   }
   validation {
     condition = alltrue([
@@ -149,7 +165,7 @@ EOT
         v.inbound_ip_rule == null || alltrue([for item in v.inbound_ip_rule : (item.action == null || (contains(["Allow"], item.action)))])
       )
     ])
-    error_message = "must be one of: Allow"
+    error_message = "must be one of: \"Allow\""
   }
   validation {
     condition = alltrue([
@@ -157,7 +173,7 @@ EOT
         v.public_network_access == null || (contains(["Enabled", "Disabled"], v.public_network_access))
       )
     ])
-    error_message = "must be one of: Enabled, Disabled"
+    error_message = "must be one of: \"Enabled\", \"Disabled\""
   }
   validation {
     condition = alltrue([
@@ -165,7 +181,7 @@ EOT
         v.sku == null || (contains(["Standard"], v.sku))
       )
     ])
-    error_message = "must be one of: Standard"
+    error_message = "must be one of: \"Standard\""
   }
   validation {
     condition = alltrue([
@@ -173,7 +189,7 @@ EOT
         v.topic_spaces_configuration == null || alltrue([for item in v.topic_spaces_configuration : (item.alternative_authentication_name_source == null || (alltrue([for x in item.alternative_authentication_name_source : contains(["ClientCertificateDns", "ClientCertificateEmail", "ClientCertificateIp", "ClientCertificateSubject", "ClientCertificateUri"], x)])))])
       )
     ])
-    error_message = "must be one of: ClientCertificateDns, ClientCertificateEmail, ClientCertificateIp, ClientCertificateSubject, ClientCertificateUri"
+    error_message = "must be one of: \"ClientCertificateDns\", \"ClientCertificateEmail\", \"ClientCertificateIp\", \"ClientCertificateSubject\", \"ClientCertificateUri\""
   }
   validation {
     condition = alltrue([
@@ -190,6 +206,14 @@ EOT
       )
     ])
     error_message = "must be between 1 and 8"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.eventgrid_namespaces : (
+        v.topic_spaces_configuration == null || alltrue([for item in v.topic_spaces_configuration : (item.route_topic_id == null || (can(regex("^(/[^/]+/[^/]+)+$", item.route_topic_id))))])
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
   }
   validation {
     condition = alltrue([
@@ -231,6 +255,6 @@ EOT
     ])
     error_message = "[from tags.Validate: invalid when len(value) > 50]"
   }
-  # Note: 8 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  # Note: 3 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
